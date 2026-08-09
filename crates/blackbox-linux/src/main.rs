@@ -43,7 +43,7 @@ enum RunMode {
 #[tokio::main]
 async fn main() -> ExitCode {
     let args = Commands::parse();
-    let env = Env::load().expect("Unable to load environment variables aborting");
+    let env = Env::load(debug).expect("Unable to load environment variables aborting");
 
     initialize_logger(&env.log_level).expect("Unable to boot logger aborting");
     // TODO: load settings

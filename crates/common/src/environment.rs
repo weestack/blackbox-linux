@@ -8,11 +8,16 @@ pub struct Env {
 }
 
 impl Env {
-    pub fn load() -> Result<Self> {
+    pub fn load(debug: bool) -> Result<Self> {
         // Check file exists or give detailed error message
         dotenv().ok();
         // Load env
-        let log_level = Self::load_level_filter();
+        
+        let log_level = if !debug {
+            Self::load_level_filter()
+        } else {
+            LevelFilter::Debug
+        };
 
         Ok(Env { log_level })
     }

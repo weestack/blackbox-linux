@@ -8,7 +8,7 @@ members = [
     ### BPFS
     "crates/bpf-programs/network"
 
-]
+, "crates/common"]
 
 [workspace.package]
 authors = ["Alexander Høgh"]
@@ -25,6 +25,7 @@ publish = false
 [workspace.dependencies]
 ### Local crate
 bpf-compiler = { path = "crates/bpf-compiler" }
+blackbox-linux-common = { path = "crates/common" }
 
 ### External dependencies
 libc = "0.2"
@@ -33,10 +34,11 @@ aya-log = { version = "0.3.0" }
 anyhow = "1.0.104"
 tokio = { version = "1.53.1", features = ["full"] }
 dotenv = "0.15.0"
-log = "0.4"
 nix = { version = "0.31.3", features = ["user"] }
 clap = { version = "4.6.6", features = [ "derive" ] }
 chrono = "0.4.45"
+log = "0.4"
+env_logger = "0.11.11"
 
 [workspace.lints.clippy]
 clone_on_ref_ptr = "deny"
