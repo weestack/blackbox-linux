@@ -1,0 +1,22 @@
+# Pinned to an exact dated nightly so every machine — RustRover on macOS, the
+# Lima dev VM, the .deb Docker builders, and any server the tree is rsync'd to —
+# uses byte-identical rustc. A floating `channel = "nightly"` let the IDE and a
+# server drift to different nightlies, and a shared/rsync'd target/ dir then
+# blew up with E0514 ("crate X compiled by an incompatible version of rustc").
+#
+# This is THE single source of truth for the toolchain. It must stay congruent
+# with the `RUST_NIGHTLY` arg in packaging/docker/Dockerfile and dev/vm-setup.sh.
+# Bump only after re-validating eBPF bytecode on a canary (see the Dockerfile
+# note) and updating those two files in the same commit.
+#
+# rust-src is required for `-Z build-std=core` in the eBPF (aya) build, which
+# secure_server_agent/build.rs drives. Listing it here makes the pinned
+# toolchain self-provisioning instead of relying on a manual
+# `rustup component add rust-src`.
+[toolchain]
+channel = "nightly-2026-05-05"
+components = ["rustfmt", "rust-src"]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+]

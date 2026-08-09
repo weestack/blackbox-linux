@@ -1,0 +1,73 @@
+vmType: vz
+arch: aarch64
+
+images:
+- location: "https://dl.rockylinux.org/pub/rocky/10/images/aarch64/Rocky-10-GenericCloud-Base.latest.aarch64.qcow2"
+  arch: "aarch64"
+- location: "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2"
+  arch: "x86_64"
+
+cpus: 6
+memory: "16GiB"
+disk: "60GiB"
+
+# Bind-mount the project directory into the VM at /root/blackbox-linux
+mounts:
+- location: "~/Desktop/blackbox-linux"
+  mountPoint: "/root/blackbox-linux"
+  writable: true
+
+ssh:
+  localPort: 60020
+  loadDotSSHPubKeys: true
+
+rosetta:
+  enabled: true
+  binfmt: true
+
+# Enable root SSH login with injected host keys
+provision:
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eu
+    AKEYS=""
+    for _ in $(seq 1 120); do
+        for f in /home/*/.ssh/authorized_keys; do
+            [ -s "$f" ] && AKEYS="$f" && break 2
+        done
+        sleep 1
+    done
+    [ -n "${AKEYS}" ] || { echo "no populated /home/*/.ssh/authorized_keys after 120s" >&2; exit 1; }
+    install -d -m 700 /root/.ssh
+    install -m 600 "${AKEYS}" /root/.ssh/authorized_keys
+    sed -i 's/^#*PermitRootLogin.*/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config
+    systemctl reload sshd
+
+# Enable the bpf LSM in GRUB via grubby (RHEL/Rocky standard tool for BLS)
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux
+    if ! grubby --info=DEFAULT | grep -q 'lsm=.*\bbpf\b'; then
+        # Append bpf LSM alongside Rocky Linux defaults (SELinux instead of AppArmor)
+        grubby --update-kernel=ALL --args="lsm=lockdown,capability,landlock,yama,selinux,bpf"
+        touch /var/lib/lima-bpf-lsm.needs-reboot
+    fi
+
+# Run the dev-toolchain installer
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux
+    bash /root/blackbox-linux/dev/vm-setup.sh
+
+# Reboot to pick up BPF LSM
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eu
+    if [ -f /var/lib/lima-bpf-lsm.needs-reboot ]; then
+        rm -f /var/lib/lima-bpf-lsm.needs-reboot
+        systemd-run --on-active=15 --unit=lima-ssa-dev-bpf-reboot systemctl reboot
+    fi

@@ -1,0 +1,8 @@
+/target
+.idea/
+.zed/
+.env
+/dist
+.claude/
+.DS_STORE
+logs.bin

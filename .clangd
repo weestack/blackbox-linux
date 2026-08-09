@@ -1,0 +1,20 @@
+CompileFlags:
+  Add:
+    # Use -isystem instead of -I to treat vmlinux.h as a system header
+    - "-isystem/root/blackbox-linux/crates/bpf-programs/includes"
+    - "-I/usr/include"
+    - "-target"
+    - "bpf"
+    - "-D__TARGET_ARCH_arm64"
+    # Required for eBPF attribute macros to parse without panicking
+    - "-O2"
+    # Prevents clangd from dying when it sees kernel __attribute__ macros
+    - "-D__BPF_TRACING_HELPERS__"
+    # Increases diagnostic limit so clangd doesn't abort early
+    - "-fmax-errors=0"
+
+Diagnostics:
+  # Suppress generic noise across all C files in the project
+  Suppress:
+    - "too_many_errors"
+    - "unknown_attribute"
