@@ -2,6 +2,7 @@
 /target
 .idea/
 .zed/
+.vscode/
 .env
 /dist
 .claude/

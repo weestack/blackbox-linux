@@ -1,0 +1,17 @@
+[package]
+name = "bpf-compiler"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+keywords.workspace = true
+version.workspace = true
+readme.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = {workspace = true}
+
+[lints]
+workspace = true

@@ -8,4 +8,6 @@ clap = { workspace = true }
 anyhow = { workspace = true }
 tokio = { workspace = true }
 log = { workspace = true }
+nix = { workspace = true }
+chrono = { workspace = true }
 blackbox-linux-common = { workspace = true }

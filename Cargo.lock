@@ -100,8 +100,10 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "blackbox-linux-common",
+ "chrono",
  "clap",
  "log",
+ "nix",
  "tokio",
 ]
 

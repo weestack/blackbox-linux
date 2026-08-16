@@ -1,7 +1,9 @@
+use anyhow::{Result, ensure};
 use blackbox_linux::daemon::Daemon;
 use blackbox_linux_common::{environment::Env, logger::initialize_logger};
 use clap::{Parser, Subcommand};
 use log::{error, info};
+use nix::unistd::geteuid;
 use std::process::ExitCode;
 
 /// Blackbox linux - your friendly monitoring and optmization tool
@@ -43,7 +45,7 @@ enum RunMode {
 #[tokio::main]
 async fn main() -> ExitCode {
     let args = Commands::parse();
-    let env = Env::load(debug).expect("Unable to load environment variables aborting");
+    let env = Env::load(args.bpf_debug).expect("Unable to load environment variables aborting");
 
     initialize_logger(&env.log_level).expect("Unable to boot logger aborting");
     // TODO: load settings
@@ -53,7 +55,7 @@ async fn main() -> ExitCode {
     info!("Hello, world!. {:?}", args);
 
     let exit = match args.command_group {
-        RunMode::Daemon => Daemon::run(),
+        RunMode::Daemon => Daemon::new().run().await,
         RunMode::DaemonHealth => {
             todo!("Implement Daemon health check")
         }
@@ -75,4 +77,10 @@ async fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn preflight_check() -> Result<()> {
+    ensure!(geteuid().is_root(), "ebpf needs root privileges to run");
+
+    Ok(())
 }

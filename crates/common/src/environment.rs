@@ -12,7 +12,7 @@ impl Env {
         // Check file exists or give detailed error message
         dotenv().ok();
         // Load env
-        
+
         let log_level = if !debug {
             Self::load_level_filter()
         } else {
