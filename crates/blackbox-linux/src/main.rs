@@ -20,8 +20,6 @@ struct Commands {
     command_group: RunMode,
 }
 
-//#[group(required = true, multiple = false)]
-//#[command(next_help_heading = "Run Modes")]
 #[derive(Debug, Subcommand)]
 #[command(verbatim_doc_comment)]
 enum RunMode {
