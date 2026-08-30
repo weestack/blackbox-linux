@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="A latency curve improving after a tune, with a rollback marker">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050810"/>
+      <stop offset="100%" stop-color="#0d1220"/>
+    </linearGradient>
+    <linearGradient id="fill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid2" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0v48" fill="none" stroke="#ffffff" stroke-opacity="0.03"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg2)"/>
+  <rect width="1200" height="750" fill="url(#grid2)"/>
+  <ellipse cx="900" cy="120" rx="420" ry="260" fill="#fbbf24" opacity="0.08"/>
+  <g stroke="#ffffff" stroke-opacity="0.05">
+    <line x1="80" y1="250" x2="1120" y2="250"/>
+    <line x1="80" y1="380" x2="1120" y2="380"/>
+    <line x1="80" y1="510" x2="1120" y2="510"/>
+  </g>
+  <!-- before: high and noisy -->
+  <path d="M80 300 L180 260 L260 330 L340 250 L420 310 L500 265 L560 300"
+        fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round" opacity="0.7"/>
+  <!-- the tune -->
+  <line x1="580" y1="150" x2="580" y2="620" stroke="#fbbf24" stroke-width="2" stroke-dasharray="8 8"/>
+  <circle cx="580" cy="300" r="9" fill="#fbbf24"/>
+  <text x="600" y="180" font-family="ui-monospace, monospace" font-size="22" fill="#fbbf24">cubic &#8594; bbr</text>
+  <!-- after: lower and calmer -->
+  <path d="M580 300 L660 420 L740 450 L820 430 L900 455 L980 440 L1060 460 L1120 450 L1120 620 L580 620 Z" fill="url(#fill2)"/>
+  <path d="M580 300 L660 420 L740 450 L820 430 L900 455 L980 440 L1060 460 L1120 450"
+        fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linejoin="round"/>
+  <text x="80" y="690" font-family="ui-monospace, monospace" font-size="22" fill="#a8b6c8" opacity="0.65">shadow 6h12m &#183; applied &#183; undo recorded</text>
+</svg>

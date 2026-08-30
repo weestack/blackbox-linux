@@ -1,0 +1,1692 @@
+/* ============================================================================
+   theme.css — re-skins mkdocs-material to match the Astro site, and styles the
+   shared site chrome (.hx header / .fx footer) that gen-blog-chrome.mjs emits.
+
+   Design tokens come from assets/generated-tokens.css, which is ported straight
+   out of src/styles/tokens.css at build time (rem converted to px). So the
+   names here — var(--step-0), var(--space-m), var(--accent) — are the SAME
+   ones the Astro components use, and the two halves cannot drift apart.
+   Do not reintroduce hardcoded sizes or hexes.
+
+   The site is dark-only, so there is one palette and no media query. If a light
+   variant is ever added to tokens.css, the generator emits it and this file
+   needs no change: every rule here reads a token rather than a colour.
+   ========================================================================= */
+
+/* ── Material variable overrides ──────────────────────────────────────────
+   The `body` prefix is load-bearing, NOT redundant: Material defines these
+   same variables at equal specificity, so a bare `[data-md-color-scheme=slate]`
+   loses the tie and links stay Material blue.
+   ────────────────────────────────────────────────────────────────────── */
+body[data-md-color-scheme='slate'] {
+  --md-hue: 220;
+
+  --md-default-bg-color: var(--bg);
+  --md-default-bg-color--light: var(--surface);
+  --md-default-bg-color--lighter: var(--surface-hi);
+  --md-default-bg-color--lightest: var(--border);
+
+  --md-default-fg-color: var(--text);
+  --md-default-fg-color--light: var(--text-dim);
+  --md-default-fg-color--lighter: var(--text-faint);
+  --md-default-fg-color--lightest: var(--border-hi);
+
+  --md-primary-fg-color: var(--bg-deep);
+  --md-primary-bg-color: var(--text);
+  --md-primary-bg-color--light: var(--text-dim);
+
+  --md-accent-fg-color: var(--accent-hi);
+  --md-accent-fg-color--transparent: color-mix(in oklab, var(--accent) 12%, transparent);
+
+  --md-typeset-color: var(--text-dim);
+  --md-typeset-a-color: var(--accent);
+
+  --md-code-bg-color: var(--bg-deep);
+  --md-code-fg-color: var(--text-dim);
+  --md-code-hl-comment-color: var(--text-faint);
+  --md-code-hl-keyword-color: var(--accent-hi);
+  --md-code-hl-function-color: var(--accent);
+  /* Syntax accents. Deliberately literal rather than tokens — these are
+     language semantics, not brand colour. */
+  --md-code-hl-string-color: #a5d6a7;
+  --md-code-hl-number-color: #ffcc80;
+
+  --md-footer-bg-color: var(--bg-deep);
+  --md-footer-bg-color--dark: var(--bg-deep);
+  --md-footer-fg-color--light: var(--text-faint);
+}
+
+/* The page-wide aurora from the Astro site's global.css, so /blog is lit the
+   same way rather than reading as flat near-black. */
+/*
+  Needed on the ROOT, not just on body — copied from src/styles/global.css with
+  its reasoning intact.
+
+  The closed drawer is position:fixed and parked at translateX(100%), i.e. one
+  panel-width past the right edge. A fixed element's containing block is the
+  viewport, so overflow-x on <body> does not contain it — the document keeps
+  reporting a scrollWidth one panel wider than the viewport.
+*/
+html {
+  overflow-x: clip;
+}
+
+/*
+  Screen-reader-only, still focusable — mirrors .u-sr in src/styles/global.css.
+
+  The drawer's checkbox and the close button's label both carry this class,
+  copied from the site's markup. It is defined in global.css, which the blog
+  does not load, so the class did nothing here and the raw checkbox rendered in
+  the header at every width.
+*/
+.u-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(900px 600px at 20% -10%, rgb(74 222 128 / 0.1), transparent 60%),
+    radial-gradient(800px 500px at 90% 10%, rgb(56 189 248 / 0.07), transparent 60%),
+    radial-gradient(700px 500px at 50% 100%, rgb(249 115 22 / 0.05), transparent 60%);
+}
+
+/* ── typography ───────────────────────────────────────────────────────── */
+body,
+input,
+.md-typeset {
+  font-family: var(--font-sans);
+  /*
+    Material sets 1.6 on prose; the site's body1 is 1.75. A 0.15 difference is
+    invisible in a paragraph and obvious over a screenful — it is most of why a
+    post felt like a different site even once the colours were right.
+  */
+  line-height: var(--leading-normal);
+}
+
+code,
+kbd,
+pre,
+.md-typeset code {
+  font-family: var(--font-mono);
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.md-typeset h1 {
+  font-weight: var(--weight-bold);
+}
+
+/* ── heading sizes ────────────────────────────────────────────────────────
+   Material's own ramp is a flat 32 / 25 / 20px at every viewport, which is why
+   a post read as a docs page next to the site's 54.4px subpage headings.
+
+   These mirror the page-level sizes the Astro side actually renders — NOT the
+   raw --h1-size token, which is MUI's theoretical 6rem that no page uses. The
+   post title takes ServiceHero's 2.2 / 3.4rem so a post opens like any other
+   subpage; prose h2 and h3 step down from there, on the same 900px breakpoint
+   and the same --h1-leading the site headings use.
+
+   PX, NOT REM — deliberately. Material sets a 20px root, the site assumes 16px,
+   so `2.2rem` here would render 44px rather than the site's 35.2px. This is the
+   same reason the generator freezes every ported token to px. The comments give
+   the site-side rem so the two stay legibly in step. */
+.md-typeset h1 {
+  font-size: 35.2px; /* 2.2rem on the site */
+  line-height: var(--h1-leading);
+}
+
+.md-typeset h2 {
+  font-size: 25.6px; /* 1.6rem */
+  line-height: var(--h2-leading);
+}
+
+.md-typeset h3 {
+  font-size: 19.2px; /* 1.2rem */
+  line-height: var(--h3-leading);
+}
+
+@media screen and (min-width: 900px) {
+  .md-typeset h1 {
+    font-size: 54.4px; /* 3.4rem */
+  }
+
+  .md-typeset h2 {
+    font-size: 35.2px; /* 2.2rem */
+  }
+
+  .md-typeset h3 {
+    font-size: 24px; /* 1.5rem */
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SITE CHROME — header (.hx) and footer (.fx)
+   Markup is generated from src/data by scripts/gen-blog-chrome.mjs; this is
+   the styling that makes /blog look like the rest of the site rather than a
+   docs theme bolted on the side.
+
+   Every declaration mirrors its counterpart in src/components/Header.astro,
+   MegaMenu.astro or Footer.astro, using the SAME tokens. If you change a size
+   here, change it there — or better, change the token and let both follow.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/*
+  Prefixed with body[data-md-color-primary] on purpose. The `primary:` key in
+  mkdocs.yml makes Material emit `[data-md-color-primary=black] .md-header {
+  background-color: ... }`, which is (0,2,0) and beats a bare `.md-header`.
+  Without the prefix the header keeps Material's primary colour and ignores the
+  tokens.
+*/
+body[data-md-color-primary] .md-header,
+.md-header {
+  background: color-mix(in oklab, var(--bg) 65%, transparent);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  box-shadow: none;
+  color: var(--text);
+}
+
+body[data-md-color-primary] .md-tabs,
+.md-tabs {
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.hx__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  /*
+    --header-h is the header's FULL rendered height on the site — Header.astro
+    gets there with `min-height: 64px` plus a 1px bottom rule. The bar here
+    carries the same 1px rule (see .md-header above), so taking the token as the
+    inner height made the blog header 1px taller than every other page's.
+  */
+  height: calc(var(--header-h) - var(--border-w));
+  /*
+    The toolbar is deliberately wider than the content container and has its own
+    gutter — Header.astro uses max-width: var(--width-nav) (1240px) with
+    padding-inline: var(--sp-3) (24px), not the 1200/16 the page body uses. The
+    bar was 40px narrower than the site's with the CTA 8px further in, so the
+    nav row visibly stepped when crossing into /blog.
+  */
+  max-width: var(--width-nav);
+  margin-inline: auto;
+  padding-inline: var(--space-m);
+}
+
+/* ── wordmark ── mirrors src/components/brand/Wordmark.astro ──────────── */
+.hx__brand,
+.fx__logo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--text);
+}
+
+/*
+  Mirrors .hdr__brand — the gap sits between the wordmark and the chip, and
+  `flex-grow: 1` is what pushes the nav and the actions to the right-hand end of
+  the bar. Without it the brand only took its content width and the nav sat
+  immediately beside it, left-aligned, where the site's is right-aligned.
+*/
+.hx__brand {
+  gap: var(--space-2xs);
+  flex-grow: 1;
+}
+
+/* The OPEN SOURCE chip — src/components/Header.astro's .hdr__badge, verbatim.
+   It carries no responsive rule there and stays visible at every width. */
+.hx__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding-inline: var(--space-2xs);
+  font-size: 10.4px; /* 0.65rem on the site */
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--accent-light);
+  background: rgb(74 222 128 / 0.12);
+  border: var(--border-w) solid rgb(74 222 128 / 0.25);
+  border-radius: var(--radius-chip);
+}
+
+/* Wordmark.astro's `glow` prop, which the header lockup passes. */
+.wm--glow {
+  filter: drop-shadow(0 0 12px color-mix(in oklab, var(--accent) 35%, transparent));
+}
+
+.wm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36em;
+  line-height: 1;
+  /* px, not rem: rem would resolve against Material's ~22px root. This is the
+     site's 1.15rem × 16. */
+  font-size: 18.4px;
+}
+
+.fx__logo .wm {
+  font-size: 28px; /* the site's 1.75rem × 16 */
+}
+
+.wm__bracket {
+  height: 1.42em;
+  width: auto;
+  flex: none;
+  color: var(--accent);
+}
+
+.wm__bracket--right {
+  transform: scaleX(-1);
+}
+
+.wm__name {
+  font-weight: var(--weight-black);
+  letter-spacing: -0.025em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.wm__o {
+  display: inline-block;
+  width: 0.56em;
+  height: 0.56em;
+  border: 0.13em solid var(--accent);
+  border-radius: 0.055em;
+  margin-inline: 0.04em;
+  transform: translateY(0.01em);
+}
+
+/* ── nav ─────────────────────────────────────────────────────────────── */
+.hx__nav {
+  flex: 1;
+}
+
+.hx__nav > ul {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hx__item {
+  position: relative;
+  margin: 0;
+}
+
+/* Mirrors .hdr__link: --button-size / --button-weight, the same 6px × 12px
+   padding, and --text-secondary. It was a step smaller, a weight lighter and in
+   the fainter tone, so the nav visibly changed on entering /blog. */
+.hx__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  padding: 6px var(--space-xs);
+  font-size: 15.2px; /* --button-size: 0.95rem */
+  font-weight: var(--weight-semibold);
+  line-height: 1.75;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-in-out);
+}
+
+.hx__link:hover,
+.hx__item:focus-within > .hx__link {
+  color: var(--text);
+}
+
+.hx__caret {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.hx__item:hover .hx__caret,
+.hx__item:focus-within .hx__caret {
+  transform: rotate(180deg);
+}
+
+/* ── dropdown panel ── mirrors .mm__panel in MegaMenu.astro ──────────── */
+.hx__panel {
+  position: absolute;
+  top: 100%;
+  /* Right-aligned like MegaMenu.astro's, so a wide panel opens back into the
+     bar instead of off the right edge. */
+  right: 0;
+  left: auto;
+  margin-top: var(--space-xs);
+  padding: var(--space-m);
+  width: var(--mm-width, 520px);
+  max-width: calc(100vw - 32px);
+  text-align: left;
+  /* Literal, and nearly opaque on purpose — the panel sits over page content,
+     and anything more transparent lets headlines read through the menu text. */
+  background: rgb(13 18 32 / 0.96);
+  border: var(--border-w) solid var(--w-08);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 30px 80px -20px rgb(0 0 0 / 0.6),
+    0 0 60px -30px var(--glow);
+  backdrop-filter: blur(18px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    visibility var(--dur);
+}
+
+/* The invisible bridge across the trigger→panel gap. Without it the cursor
+   briefly leaves every hover-tracked element and the panel flickers shut. */
+.hx__panel::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--space-xs) * -1);
+  height: var(--space-xs);
+}
+
+.hx__item--panel:hover > .hx__panel,
+.hx__item--panel:focus-within > .hx__panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* ── Services panel ───────────────────────────────────────────────────────
+   Mirrors the `injectServices` branch of src/components/MegaMenu.astro: an
+   eyebrow and "View all" over a two-across grid of accent-tinted cards, closed
+   by a rule with a note and a "how it works" link. The blog previously rendered
+   the same six services as a plain two-column link list. */
+
+.hx__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-s);
+}
+
+.hx__headLabel {
+  margin: 0;
+  font-size: var(--overline-size);
+  line-height: var(--overline-leading);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hx__all,
+.hx__footLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.2px;
+  font-size: var(--caption-size);
+  line-height: var(--caption-leading);
+  color: var(--text-secondary);
+  border-bottom: 0;
+  transition: color var(--dur) ease;
+}
+
+.hx__all:hover {
+  color: var(--accent-light);
+}
+
+.hx__footLink {
+  color: var(--accent-light);
+}
+
+.hx__allArrow {
+  transition: transform 140ms ease;
+}
+
+.hx__all:hover .hx__allArrow {
+  transform: translateX(2px);
+}
+
+.hx__services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2xs);
+}
+
+.hx__service {
+  display: flex;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border: var(--border-w) solid transparent;
+  border-radius: 16.8px;
+  border-bottom: var(--border-w) solid transparent;
+  transition: all 140ms ease;
+}
+
+.hx__service:hover {
+  background: rgb(255 255 255 / 0.025);
+  border-color: color-mix(in srgb, var(--sv) 20%, transparent);
+}
+
+.hx__svIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  color: var(--sv);
+  background: var(--sv-soft);
+  border: var(--border-w) solid color-mix(in srgb, var(--sv) 20%, transparent);
+  border-radius: 16.8px;
+}
+
+.hx__svBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.hx__svTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4.8px;
+  font-size: 14.72px; /* 0.92rem */
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.hx__svArrow {
+  color: var(--sv);
+  opacity: 0;
+  flex: none;
+  transition: all 140ms ease;
+}
+
+.hx__service:hover .hx__svArrow {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.hx__svDesc {
+  display: -webkit-box;
+  margin-top: 1.6px;
+  font-size: 12.48px; /* 0.78rem */
+  line-height: var(--body2-leading);
+  color: var(--text-secondary);
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hx__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  margin-top: var(--space-s);
+  padding-top: var(--space-s);
+  border-top: var(--border-w) solid var(--border);
+  font-size: var(--caption-size);
+  color: var(--text-secondary);
+}
+
+.hx__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
+  gap: var(--space-m);
+  align-content: start;
+}
+
+.hx__colHead {
+  margin: 0 0 var(--space-2xs);
+  font-size: var(--step--2);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent);
+  /* min-height keeps the second services column's blank heading from
+     collapsing and misaligning the two lists. */
+  min-height: 1em;
+}
+
+.hx__col ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hx__col li {
+  margin: 0;
+}
+
+.hx__col a {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--space-2xs) var(--space-xs);
+  margin-inline: calc(var(--space-xs) * -1);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.hx__col a:hover {
+  background: var(--surface-hi);
+}
+
+.hx__linkLabel {
+  font-size: var(--step--1);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.hx__col a:hover .hx__linkLabel {
+  color: var(--accent-hi);
+}
+
+.hx__linkDesc {
+  font-size: var(--step--2);
+  line-height: var(--leading-snug);
+  color: var(--text-faint);
+}
+
+.hx__all {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding-top: var(--space-2xs);
+  border-top: var(--border-w) solid var(--border);
+  font-size: var(--step--2);
+  color: var(--accent);
+}
+
+.hx__all:hover {
+  color: var(--accent-hi);
+}
+
+.hx__all svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.hx__all:hover svg {
+  transform: translateX(3px);
+}
+
+/* ── actions ─────────────────────────────────────────────────────────── */
+.hx__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  flex: none;
+}
+
+/*
+  Mirrors <Button variant="outline"> from src/components/ui/Button.astro — the
+  same component the site header renders.
+
+  It was an approximation before: text colour instead of accent, em padding that
+  resolved to 6.3/12.6px against the site's 11/22px, and a 16px stroke icon
+  where the site draws a 20px filled one. Rendered 99x39 next to the site's
+  121x51, which is a visible step change on a nav that is supposed to be
+  continuous. Lengths are px for the usual root-font-size reason.
+*/
+/*
+  Sized to the search field beside it (36px tall), NOT to the site's 51px
+  button — a deliberate divergence, and the only one in this bar.
+
+  The site header has no search control, so its button stands alone and can be
+  full size. Here the two sit as a pair, and a 51px button next to a 36px field
+  reads as two unrelated controls that happen to be adjacent. Everything else —
+  colour, border, radius, weight, the icon — still matches the site exactly.
+*/
+.hx__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding-inline: var(--space-s);
+  font-family: var(--font-sans);
+  font-size: var(--step--1);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  /* Material tracks its buttons; the site's theme sets this to 0 explicitly. */
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--accent);
+  background: transparent;
+  border: var(--border-w) solid rgb(74 222 128 / 0.4);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--dur) var(--ease-in-out),
+    background-color var(--dur) var(--ease-in-out);
+}
+
+.hx__cta:hover {
+  border-color: var(--accent);
+  background: rgb(74 222 128 / 0.08);
+}
+
+/* MUI's startIcon margins, which Button.astro reproduces: 8px right and a -4px
+   left that pulls the glyph back toward the padding edge. The glyph steps down
+   with the button — 20px in a 36px control leaves almost no optical padding. */
+.hx__cta svg {
+  width: 16px;
+  height: 16px;
+  margin-right: var(--space-3xs);
+  margin-left: -2px;
+  flex: none;
+  vertical-align: middle;
+}
+
+/* ── search + drawer toggles ──────────────────────────────────────────── */
+
+/* Material's search box is sized for a full-width docs header. In this bar it
+   sits alongside the wordmark, four nav items and the CTA, so a fixed width
+   overflows the row just above the collapse breakpoint.
+
+   Rather than give the blog its own breakpoint and create a seam where the two
+   headers disagree, the search is made SHRINKABLE: up to 200px when there is
+   room, narrowing as the row tightens. Every ancestor needs min-width: 0, or
+   flex refuses to shrink below their content width. */
+.hx__tools .md-search,
+.hx__tools .md-search__inner {
+  min-width: 0;
+  width: auto;
+}
+
+.hx__tools .md-search__form {
+  width: 100%;
+  max-width: 200px;
+}
+
+.hx__tools .md-search__input {
+  width: 100%;
+  max-width: none;
+}
+
+.hx__tools .md-search__output {
+  max-width: 100%;
+}
+
+.hx__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  /* Shrinkable, not `flex: none` — this is the element that gives way when the
+     row tightens. The SEARCH FIELD absorbs that, so the icons themselves must
+     not: they were being squeezed until the burger sat outside the container
+     and 32px past the right edge at 320px. */
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.hx__tools .hx__icon {
+  flex: none;
+}
+
+/*
+  Below 22.5em the bar runs out of room: the lockup is 212px, the two tool icons
+  80px and the gutters 32px — 324px against a 320px viewport.
+
+  The 4px comes entirely from the search control, which the site's header does
+  not carry, so the icons tighten rather than the shared lockup changing. The
+  wordmark and the OPEN SOURCE chip stay exactly as they are on the site.
+*/
+@media screen and (max-width: 22.5em) {
+  .hx__tools .hx__icon {
+    padding: 0.2rem;
+    margin: 0;
+  }
+
+  /* The last 4px come off the bar's own gutter rather than the lockup, so the
+     wordmark and chip keep the exact proportions they have on the site. */
+  .hx__inner {
+    padding-inline: 12px;
+  }
+}
+
+.hx__icon {
+  color: var(--text-faint);
+}
+
+.hx__icon:hover {
+  color: var(--accent);
+}
+
+/* ── responsive ───────────────────────────────────────────────────────────
+   MUI's md = 900px, which is where src/components/Header.astro swaps the nav
+   and the CTA for the burger.
+
+   These were 76.1875em (1219px) for the collapse and 30em for the CTA, under a
+   comment claiming to mirror "the Astro header's 60rem breakpoint" — three
+   different numbers, none of them the site's. Between 900 and 1219px the site
+   showed a full nav while the blog showed a burger, so crossing into /blog
+   visibly changed the menu. */
+/* `.hx__tools` prefix for specificity: Material's own `.md-header__button.md-icon`
+   is (0,2,0) and beats a bare `.hx__icon--drawer`, so the burger stayed visible
+   next to the full desktop nav. */
+@media screen and (min-width: 900px) {
+  .hx__tools .hx__icon--drawer {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 899.95px) {
+  .hx__nav,
+  .hx__cta {
+    display: none;
+  }
+
+  .hx__inner {
+    gap: var(--space-xs);
+    justify-content: space-between;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MOBILE DRAWER
+   Mirrors the drawer in src/components/Header.astro, down to the checkbox
+   mechanism: no JavaScript, `body:has()` drives open state, and the label is a
+   real control with a real accessible name.
+
+   Material ships its own drawer, but it carries the blog's archive/category
+   nav — so on a phone /blog offered a completely different menu from every
+   other page: no services, no product links, no GitHub CTA. This is the site's
+   menu, so the burger opens the same thing everywhere.
+   ══════════════════════════════════════════════════════════════════════ */
+
+body:has(.hx__toggle:checked) {
+  overflow: hidden;
+}
+
+body:has(.hx__toggle:checked) .hx__drawer {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+body:has(.hx__toggle:checked) .hx__scrim {
+  opacity: 1;
+  visibility: visible;
+}
+
+.hx__drawer {
+  position: fixed;
+  inset-block: 0;
+  right: 0;
+  z-index: var(--z-menu);
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: rgb(5 8 16 / 0.98);
+  backdrop-filter: blur(18px);
+  border-left: var(--border-w) solid var(--w-06);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 225ms var(--ease-in-out),
+    visibility 225ms;
+}
+
+@media screen and (min-width: 600px) {
+  .hx__drawer {
+    width: 380px;
+  }
+}
+
+.hx__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-menu) - 1);
+  background: rgb(0 0 0 / 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 225ms var(--ease-in-out),
+    visibility 225ms;
+}
+
+.hx__drawerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-2_5);
+  border-bottom: var(--border-w) solid var(--w-06);
+}
+
+.hx__burger {
+  display: grid;
+  place-items: center;
+  padding: var(--space-2xs);
+  color: var(--text);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.hx__burger:hover {
+  background: var(--w-04);
+}
+
+/* The label is the control, so it takes the focus ring the visually hidden
+   checkbox would otherwise get. */
+.hx__toggle:focus-visible + .hx__drawer .hx__burger,
+.hx__toggle:focus-visible ~ .hx__drawer .hx__burger {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 3px;
+}
+
+.hx__drawerBody {
+  padding: var(--sp-2_5);
+  overflow-y: auto;
+}
+
+.hx__drawerLabel {
+  margin: 0;
+  font-size: 10.4px; /* 0.65rem */
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hx__drawerServices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  margin: var(--space-2xs) 0 var(--space-m);
+  padding: 0;
+  list-style: none;
+}
+
+.hx__drawerSections {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4px;
+  margin: var(--space-2xs) 0 var(--space-m);
+  padding: 0;
+  list-style: none;
+}
+
+.hx__drawerServices li,
+.hx__drawerSections li {
+  margin: 0;
+}
+
+.hx__drawerServices a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 9.6px;
+  border-radius: 16.8px;
+  border-bottom: 0;
+}
+
+.hx__drawerServices a:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+
+.hx__drawerIcon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--sv);
+  background: var(--sv-soft);
+  border: var(--border-w) solid color-mix(in srgb, var(--sv) 20%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+.hx__drawerText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.hx__drawerTitle {
+  font-size: 14.72px; /* 0.92rem */
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.hx__drawerSub {
+  font-size: var(--step--2);
+  color: var(--text-secondary);
+}
+
+.hx__drawerArrow {
+  color: var(--text-secondary);
+  flex: none;
+}
+
+.hx__drawerSections a {
+  display: block;
+  padding: 9.6px var(--space-2xs);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  border-bottom: 0;
+}
+
+.hx__drawerSections a:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+
+/* <Button variant="solid" full> from the site drawer. */
+.hx__drawerCta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  width: 100%;
+  padding: 11px 22px;
+  font-size: 15.2px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.75;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: var(--radius-md);
+  border-bottom: 0;
+}
+
+.hx__drawerCta:hover {
+  background: var(--accent-light);
+  color: var(--accent-ink);
+}
+
+/* ── code blocks ──────────────────────────────────────────────────────── */
+.md-typeset pre > code {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.md-typeset code {
+  border-radius: var(--radius-xs);
+}
+
+/* ── links ──────────────────────────────────────────────────────────────
+   Colour set explicitly rather than left to --md-typeset-a-color, so this
+   holds even if a Material update reshuffles its palette cascade. */
+.md-typeset a {
+  color: var(--accent);
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+/* Headline links in blog post cards read as headings, not as links. */
+.md-typeset h1 a,
+.md-typeset h2 a,
+.md-typeset h3 a {
+  color: var(--text);
+  border-bottom: 0;
+}
+
+.md-typeset h1 a:hover,
+.md-typeset h2 a:hover,
+.md-typeset h3 a:hover {
+  color: var(--accent-hi);
+}
+
+/* Anchor permalinks (¶) should stay quiet. */
+.md-typeset .headerlink {
+  color: var(--text-faint);
+  border-bottom: 0;
+}
+
+.md-typeset a:hover {
+  color: var(--accent-hi);
+  border-bottom-color: var(--accent-hi);
+}
+
+/* ── sidebar / TOC nav ────────────────────────────────────────────────── */
+/* Specificity matches Material's own `.md-nav__item .md-nav__link--active`
+   rule — a bare `.md-nav__link--active` loses and the link stays blue. */
+.md-nav__link:hover,
+.md-nav__link:focus,
+.md-nav__item .md-nav__link--active,
+.md-nav__item .md-nav__link--active code,
+.md-nav__item .md-nav__link--active:hover {
+  color: var(--accent);
+}
+
+.md-nav__title {
+  color: var(--text);
+}
+
+/* ── admonitions: green-tint the neutral ones ────────────────────────── */
+.md-typeset .admonition,
+.md-typeset details {
+  border-radius: var(--radius-md);
+  border-width: 1px;
+  border-left-width: 3px;
+  box-shadow: none;
+  background: var(--bg-deep);
+}
+
+.md-typeset .admonition.note,
+.md-typeset .admonition.info,
+.md-typeset .admonition.tip {
+  border-color: var(--accent-dim);
+}
+
+/* ── tables ───────────────────────────────────────────────────────────── */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--bg-deep);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── search ───────────────────────────────────────────────────────────── */
+.md-search__form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.md-search__form:hover {
+  background: var(--surface-hi);
+}
+
+.md-search__output {
+  border-radius: var(--radius-sm);
+}
+
+/* ── focus ring: same as the Astro site ──────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 3px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SITE FOOTER (.fx) — mirrors src/components/Footer.astro.
+   Material's own footer is reduced to just the prev/next post pagination;
+   see overrides/partials/footer.html.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.md-footer {
+  background: transparent;
+}
+
+.md-footer__link {
+  color: var(--text-dim);
+}
+
+.md-footer__link:hover {
+  color: var(--accent-hi);
+  opacity: 1;
+}
+
+.md-footer__direction {
+  color: var(--text-faint);
+}
+
+.fx {
+  position: relative;
+  overflow: hidden; /* clips the watermark, as .ftr does */
+  padding-block: var(--space-2xl) var(--space-l);
+  background: color-mix(in oklab, var(--bg-deep) 60%, transparent);
+  border-top: var(--border-w) solid var(--border);
+  font-size: var(--step--1);
+  /*
+    The site footer inherits the page's 1.75 body leading; Material's body sets
+    none, so this block fell through to `normal` (~1.2) and every footer column
+    came out 73px shorter than the same column on the site. Stated explicitly
+    rather than inherited, because what it inherits from here is Material's.
+  */
+  line-height: var(--leading-normal);
+}
+
+/* The oversized bracket mark bleeding off the right edge — .ftr__mark in
+   src/components/Footer.astro, including its 30rem step-down on a phone. */
+.fx__mark {
+  position: absolute;
+  right: -110px;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: var(--z-bg);
+  opacity: 0.055;
+  pointer-events: none;
+  line-height: 0;
+  color: var(--accent);
+}
+
+@media screen and (max-width: 52em) {
+  .fx__mark {
+    right: -140px;
+  }
+}
+
+@media screen and (max-width: 30em) {
+  .fx__mark {
+    scale: 0.6;
+    right: -120px;
+  }
+}
+
+.fx__inner {
+  position: relative;
+  z-index: var(--z-content);
+  max-width: var(--width-wide);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* .u-container steps its gutter to 24px at sm; the footer inner carries that
+   class on the site, so this half has to step too or the two footers sit on
+   different left edges above 600px. */
+@media screen and (min-width: 600px) {
+  .fx__inner {
+    padding-inline: var(--gutter-sm);
+  }
+}
+
+.fx__top {
+  display: grid;
+  grid-template-columns: minmax(256px, 352px) 1fr;
+  gap: var(--space-xl);
+  padding-bottom: var(--space-xl);
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.fx__tagline {
+  margin: var(--space-xs) 0 0;
+  max-width: 34ch;
+  line-height: var(--leading-normal);
+  color: var(--text-dim);
+}
+
+.fx__mail {
+  display: inline-block;
+  margin-top: var(--space-s);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--accent);
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.fx__mail:hover {
+  color: var(--accent-hi);
+  border-bottom-color: var(--accent-hi);
+}
+
+.fx__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  gap: var(--space-m);
+}
+
+/*
+  Mirrors `.u-eyebrow.ftr__head` on the site: the overline treatment at the
+  footer's 0.72rem, in --text rather than the accent.
+
+  This was the blog's own invention — semibold, accent green, --tracking-caps.
+  It read as a different design language from the site's footer, which is what
+  the eyebrow fix in global.css now makes plain.
+*/
+.fx__head {
+  margin: 0 0 var(--space-2xs);
+  font-size: 11.52px; /* 0.72rem */
+  font-weight: var(--weight-normal);
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--overline-leading);
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.fx__col ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fx__col li {
+  margin: 0;
+}
+
+.fx__col a {
+  /* Site footer links are --text-secondary; --text-faint read a step dimmer. */
+  color: var(--text-secondary);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.fx__col a:hover {
+  color: var(--accent-hi);
+}
+
+/*
+  Same 44px touch target the site footer takes below 52rem — see the matching
+  block in src/components/Footer.astro. These links render ~17px tall
+  otherwise, a third of the minimum, and without this the blog footer was also
+  277px shorter than the site's at 390px, which is visible the moment you
+  navigate between the two.
+*/
+@media screen and (max-width: 52em) {
+  .fx__col a,
+  .fx__brand a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.fx__tags {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  gap: var(--space-3xs) !important;
+}
+
+.fx__tags li {
+  padding: 0.25em 0.6em;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--text-secondary);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.fx__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding-top: var(--space-m);
+  color: var(--text-secondary);
+  font-size: var(--step--2);
+}
+
+.fx__bottom p {
+  margin: 0;
+}
+
+.fx__repo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: 0.5em 0.9em;
+  font-family: var(--font-mono);
+  color: var(--text-faint);
+  background: color-mix(in oklab, var(--accent) 6%, transparent);
+  border: var(--border-w) solid color-mix(in oklab, var(--accent) 28%, transparent);
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.fx__repo:hover {
+  color: var(--text);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 50%, transparent);
+}
+
+.fx__repo svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media screen and (max-width: 52em) {
+  .fx__top {
+    grid-template-columns: 1fr;
+    gap: var(--space-l);
+  }
+}
+
+/* ── scrollbar ────────────────────────────────────────────────────────── */
+html {
+  scrollbar-color: var(--border-hi) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-hi);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-dim);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   POST GRID (.pg) — the card layout on /blog, the archive and category views.
+   Markup: overrides/blog.html + overrides/partials/post.html
+
+   ── COLUMN COUNT ────────────────────────────────────────────────────────
+   Change --pg-cols below. That is the only edit needed; the responsive
+   step-downs are derived from it, so 2, 3 and 4 all behave.
+   ══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --pg-cols: 3;
+}
+
+/* ── page container ───────────────────────────────────────────────────────
+   Material caps .md-grid at 61rem, which against its 20px root is 1220px — 20px
+   wider than the site's 1200px container, so the blog's content edge sat just
+   off the line every other page holds. Aligning it means the header, the prose
+   and the footer all share one measure across the whole site. */
+.md-grid {
+  max-width: var(--width-wide);
+}
+
+/* Material sizes its content column for prose (.md-grid caps it at 61rem).
+   A 3-across grid needs more, so list views opt out — but only those:
+   :has() lets us widen the ancestor container without touching post pages,
+   where the narrow measure is correct. */
+.md-main__inner:has(.pg-view) {
+  max-width: var(--width-wide);
+}
+
+/*
+  Reclaim the empty column on list views.
+
+  Widening .md-main__inner was not enough on its own: Material reserved BOTH
+  242px sidebars beside the index, so the cards had 668px of a 1200px container
+  to share — three columns of 207px, each 704px tall.
+
+  The secondary sidebar is the table of contents, which on a list of post cards
+  has nothing to hold and renders empty; dropping it there returns 242px to the
+  grid. The primary one stays: it carries the archive and the five category
+  links, and hiding it would leave no route to them.
+*/
+.md-main__inner:has(.pg-view) .md-sidebar--secondary {
+  display: none;
+}
+
+/*
+  Material's prev/next footer is post-to-post navigation. On a post that is
+  useful; on the index it rendered "Next → Kernel", offering to walk you into a
+  single post from a page whose whole job is listing them.
+
+  The real page-to-page control on a list view is the pagination block, which
+  blog.html already includes and which appears once there is more than one page
+  of posts. So: suppress the prev/next links on list views only. The <footer>
+  itself stays, because the site footer is rendered inside it.
+*/
+body:has(.pg-view) .md-footer__inner {
+  display: none;
+}
+
+.pg-view .md-content__inner {
+  max-width: none;
+  /* Material's content padding is sized for prose; the grid sets its own. */
+  padding-inline: 0;
+}
+
+.pg-view .md-content__inner > .md-typeset {
+  max-width: var(--width-prose);
+}
+
+.pg {
+  display: grid;
+  gap: var(--space-m);
+  margin-block: var(--space-l) var(--space-xl);
+}
+
+/* ── card ─────────────────────────────────────────────────────────────── */
+.pg__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.pg__card:hover,
+.pg__card:focus-within {
+  border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+  background: var(--surface-hi);
+  transform: translateY(-2px);
+}
+
+/* ── cover ────────────────────────────────────────────────────────────── */
+.pg__media {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--bg-deep);
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.pg__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Muted by default so the green chrome stays the loudest thing on screen;
+     comes up to full on hover. */
+  filter: saturate(0.75) brightness(0.85);
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    filter var(--dur-slow) var(--ease-out);
+}
+
+.pg__card:hover .pg__media img {
+  transform: scale(1.04);
+  filter: saturate(1) brightness(1);
+}
+
+/* ── body ─────────────────────────────────────────────────────────────── */
+.pg__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-m);
+  flex: 1;
+}
+
+.pg__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.pg__cat {
+  color: var(--accent);
+}
+
+/*
+  --step-2 is the h4 size (34px), which is a page-heading size inside a ~380px
+  card — it took three lines and 91px on its own. 1.15rem matches the weight the
+  site gives a card title (.svc__title / .aud__title sit at 1.08–1.2rem).
+*/
+.pg__title {
+  margin: 0;
+  font-size: 18.4px; /* 1.15rem */
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.pg__title a {
+  color: var(--text);
+  border-bottom: 0;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.pg__card:hover .pg__title a {
+  color: var(--accent-hi);
+}
+
+/* Stretched link: makes the whole card clickable without nesting <a>. */
+.pg__title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/*
+  Clamped to three lines.
+
+  Unclamped, the excerpt ran to whatever the post's first paragraph happened to
+  be — 147px in one card against 90 in another, so no two cards in a row were
+  the same height and the grid read as ragged. Three lines is enough to judge a
+  post from and keeps every card on the same rhythm.
+
+  Same treatment as .mm__svDesc on the site's mega-menu cards.
+*/
+.pg__excerpt {
+  display: -webkit-box;
+  color: var(--text-dim);
+  font-size: var(--step--1);
+  line-height: var(--leading-normal);
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pg__excerpt p {
+  margin: 0;
+}
+
+/* The card already shows the title, so drop the one inside a fallback excerpt. */
+.pg__excerpt h1,
+.pg__excerpt h2 {
+  display: none;
+}
+
+/* Anything genuinely interactive in the excerpt must sit above the stretched
+   link, or it becomes unclickable. */
+.pg__excerpt a {
+  position: relative;
+  z-index: 1;
+}
+
+.pg__more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  margin-top: auto;
+  padding-top: var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--accent);
+}
+
+.pg__more svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.pg__card:hover .pg__more svg {
+  transform: translateX(3px);
+}
+
+/* ── responsive ───────────────────────────────────────────────────────────
+   The site's ladder, documented in src/styles/tokens.css: one column on a
+   phone, two on a tablet, --pg-cols on desktop. It was stepping at 44/66/82em
+   (704 / 1056 / 1312px) — three breakpoints the rest of the site does not use,
+   so the cards reflowed at different widths from every other grid. */
+.pg {
+  grid-template-columns: 1fr;
+}
+
+@media screen and (min-width: 600px) {
+  .pg {
+    grid-template-columns: repeat(min(var(--pg-cols), 2), minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 900px) {
+  .pg {
+    grid-template-columns: repeat(var(--pg-cols), minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg__card,
+  .pg__card:hover,
+  .pg__media img,
+  .pg__card:hover .pg__media img {
+    transform: none;
+    transition: none;
+  }
+}
